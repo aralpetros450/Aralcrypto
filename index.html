@@ -71,7 +71,7 @@ nav button{min-height:58px;border-radius:0}nav{background:#071228ee;backdrop-fil
 const COINS='BTC ETH BNB SOL XRP DOGE ADA TRX AVAX LINK TON SHIB DOT BCH SUI LTC NEAR UNI APT PEPE ICP ETC XLM HBAR FIL ATOM ARB OP INJ VET RENDER AAVE ALGO SEI TIA IMX GRT STX TAO HYPE ONDO ENA WLD JUP LDO POL KAS XMR ZEC CRO TRUMP FET BONK FLOKI WIF PENGU SAND MANA AXS GALA CHZ CRV DYDX COMP SNX SKY ENS RUNE EGLD FLOW NEO IOTA XTZ THETA QNT MINA DASH CAKE PENDLE PYTH STRK ORDI BLUR JTO ETHFI EIGEN VIRTUAL PUMP ASTER KAVA ZIL ENJ 1INCH LRC BAT KSM NOT SUSHI AR JASMY'.split(' ');
 const FEE=.0006,SLIP=.0003,FUND=.0001,M15=9e5;
 const $=s=>document.querySelector(s),v=$('#v');
-const MODES=[['v6','ساختار ۴ساعته (نسخه ۶)',2],['win','وین‌ریت بالا',1],['trend','روند قوی',2],['all','سیگنال بیشتر',2]];
+const MODES=[['s5','S5 فشردگی (حد ضرر پشت محدوده)',2],['s5a','S5 با حد ضرر ATR',2],['s5b','S5 با سربه‌سر در 1R',2],['v6','ساختار ۴ساعته (نسخه ۶)',2],['win','وین‌ریت بالا',1],['trend','روند قوی',2],['all','سیگنال بیشتر',2]];
 let S={mode:'v6',bal:1000,lev:3,trades:[]},sig=[],tab='sig',busy=false,msg='',bt=null,src='';
 try{S=Object.assign(S,JSON.parse(localStorage.rasad||'{}'))}catch(e){}
 const save=()=>{try{localStorage.rasad=JSON.stringify(S)}catch(e){alert('ذخیره نشد؛ پشتیبان بگیرید')}};
@@ -98,7 +98,7 @@ function prep(c){
  const mfv=sma(c.map(k=>k.h>k.l?((2*k.c-k.h-k.l)/(k.h-k.l))*k.v:0),20),va=sma(vol,20);
  let o=0;const obv=cl.map((x,i)=>o+=i?Math.sign(x-cl[i-1])*vol[i]:0);
  const mid=sma(cl,20),sd=cl.map((x,i)=>Math.sqrt(cl.slice(Math.max(0,i-19),i+1).reduce((s,y,_,a)=>s+(y-mid[i])**2/a.length,0)));
- return{c,cl,vol,atr,adx,rsi,mac,ms,mfv,va,obv,mid,sd,e20:ema(cl,20),e50:ema(cl,50),e200:ema(cl,200),h1:higher(c,4,20,50),h4:higher(c,16,9,21),st:struct4(c)}}
+ return{c,cl,vol,atr,adx,rsi,mac,ms,mfv,va,obv,mid,sd,e20:ema(cl,20),e50:ema(cl,50),e200:ema(cl,200),h1:higher(c,4,20,50),h4:higher(c,16,9,21),st:struct4(c),s5:s5data(c)}}
 function pivots(p,i,key,cmp){const r=[];for(let j=i-3;j>i-120&&j>3&&r.length<2;j--){const x=p.c[j][key];if(p.c.slice(j-3,j+4).every(k=>!cmp(k[key],x)))r.push({j,x})}return r}
 
 function signal(p,i,btc){
@@ -197,6 +197,32 @@ function signal6(p,i,btc){
  const vol=p.vol[i]>1.2*p.va[i-1];if(vol)pro.push('حجم بالاتر از میانگین');
  return{side:d,name:'ساختار ۴ساعته',trend:true,score:60+10*(engulf+pin+div+vol-1),pro,con:btc?[]:['تأیید جهت بیت‌کوین ندارد'],risk}}
 
+// Strategy 5: Volatility Compression Breakout (تنظیمات مستقل)
+const S5={on:true,len:20,pct:.2,hist:100,bars:4,box:20,vol:1.5,body:.5,maxExt:2.5,atrStop:1.25,minRisk:.008,maxRisk:.05,min:65,w:{squeeze:10,volume:10,body:5,room:5}};
+function s5data(c){
+ const W=c.map((k,i)=>{if(i<S5.len-1)return NaN;const a=c.slice(i-S5.len+1,i+1).map(x=>x.c),m=a.reduce((x,y)=>x+y)/a.length;return 4*Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)/m});
+ let e,prev,n=0,dir=0;const h=c.map(k=>{if((k.t+M15)%(4*M15)===0){prev=e;e=e===undefined?k.c:e+(k.c-e)*2/51;if(++n>50)dir=k.c>e&&e>prev?1:k.c<e&&e<prev?-1:0}return dir});
+ return{W,h}}
+function signal5(p,i,btc,m){
+ if(!S5.on||i<S5.len+S5.hist)return null;
+ const k=p.c[i],{W,h}=p.s5,d=h[i];if(!d)return null;
+ // فشردگی روی کندل‌های قبل از شکست سنجیده می‌شود
+ const hist=W.slice(i-S5.hist,i).sort((a,b)=>a-b),cut=hist[Math.floor(S5.hist*S5.pct)];
+ for(let j=i-S5.bars;j<i;j++)if(!(W[j]<=cut))return null;
+ const avg=p.atr.slice(i-21,i-1).reduce((a,b)=>a+b)/20;if(p.atr[i-1]>=avg||W[i]<=W[i-1])return null;
+ const box=p.c.slice(i-S5.box,i),hi=Math.max(...box.map(x=>x.h)),lo=Math.min(...box.map(x=>x.l)),edge=d>0?hi:lo;
+ if(d*(k.c-edge)<=0)return null;
+ const range=k.h-k.l,body=d*(k.c-k.o)/range,v=p.vol[i]/p.va[i-1],a=p.atr[i-1];
+ if(!(body>=S5.body&&v>=S5.vol))return null;
+ const ema=box.reduce((x,y)=>x+y.c,0)/box.length;if(Math.abs(k.c-ema)>S5.maxExt*a*2)return null;
+ const risk=m==='s5a'?Math.max(S5.atrStop*p.atr[i],S5.minRisk*k.c):d*(k.c-(d>0?lo:hi));
+ if(risk<S5.minRisk*k.c||risk>S5.maxRisk*k.c)return null;
+ const old=p.c.slice(i-96,i-S5.box),wall=d>0?Math.max(...old.map(x=>x.h)):Math.min(...old.map(x=>x.l)),gap=d*(wall-k.c);
+ if(gap>0&&gap<1.5*risk)return null;
+ const w=S5.w,score=60+(W[i-1]<=hist[Math.floor(S5.hist*.1)]?w.squeeze:0)+(v>=2?w.volume:0)+(body>=.7?w.body:0)+(gap<=0?w.room:0);
+ if(score<S5.min)return null;
+ return{side:d,name:'S5 شکست فشردگی',trend:true,score,risk,pro:['فشردگی نوسان قبل از شکست',`بسته‌شدن ${d>0?'بالای':'زیر'} محدوده ${fmt(edge)}`,`حجم ${v.toFixed(1)} برابر میانگین`,'EMA50 یک‌ساعته هم‌جهت'],con:btc===d?[]:['بیت‌کوین تأیید نمی‌کند']}}
+
 async function run(type,resume){
  if(busy)return;busy=true;let lock;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
  let J=resume&&S.job.mode?S.job:{mode:S.mode,type,n:0,all:[],fail:0};
@@ -206,7 +232,7 @@ async function run(type,resume){
   await visible();msg=`در حال بررسی ${J.n} از ${COINS.length}`;draw();
   const part=COINS.slice(J.n,J.n+5),data=await Promise.all(part.map(async s=>await candles(s)||(await visible(),await candles(s))));
   data.forEach((r,x)=>{const s=part[x];if(!r)return J.fail++;
-   const c=r.c.filter(k=>k.t+M15<=Date.now()),p=prep(c),sigAt=(i,m)=>m==='v6'?signal6(p,i,s==='BTC'?0:btc6[c[i].t]):signal(p,i,s==='BTC'?0:btc[c[i].t]);
+   const c=r.c.filter(k=>k.t+M15<=Date.now()),p=prep(c),sigAt=(i,m)=>m.startsWith('s5')?signal5(p,i,s==='BTC'?0:btc[c[i].t],m):m==='v6'?signal6(p,i,s==='BTC'?0:btc6[c[i].t]):signal(p,i,s==='BTC'?0:btc[c[i].t]);
    if(type==='scan'){
     if(Date.now()-c.at(-1).t>3*M15)return J.fail++;
     const price=r.c.at(-1).c,M=MODES.find(m=>m[0]===J.mode);
@@ -214,8 +240,8 @@ async function run(type,resume){
      if(g&&g.score>=45&&(M[0]==='all'||g.trend)&&Math.abs(price-c[i].c)<g.risk/2){J.all.push({...g,t:c[i].t,rr:M[2],coin:s,src:r.n,price,age:(c.length-1-i)*15});break}}
    }else for(const[mode,,rr]of MODES)for(let i=250;i<c.length-2;i++){
     const g=sigAt(i,mode);if(!g||g.score<60||(mode!=='all'&&!g.trend))continue;
-    const d=g.side,e=c[i+1].o*(1+d*SLIP),sl=e-d*g.risk,tp=e+d*rr*g.risk;
-    for(let j=i+1;j<c.length;j++){const k=c[j],lose=d>0?k.l<=sl:k.h>=sl,win=d>0?k.h>=tp:k.l<=tp;if(!lose&&!win)continue;
+    const d=g.side,e=c[i+1].o*(1+d*SLIP);let sl=e-d*g.risk,tp=e+d*rr*g.risk;
+    for(let j=i+1;j<c.length;j++){const k=c[j],lose=d>0?k.l<=sl:k.h>=sl,win=d>0?k.h>=tp:k.l<=tp;if(!lose&&!win){if(mode==='s5b'&&d*((d>0?k.h:k.l)-e)>=g.risk)sl=e;continue}
      const y=(lose?sl:tp)*(1-d*SLIP),ret=d*(y-e)/e-2*FEE-FUND*Math.floor((j-i)/32);
      J.all.push({v:mode,side:d,score:g.score,start:c[i].t,coin:s,name:g.name,end:k.t,pnl:ret/(g.risk/e+2*(FEE+SLIP))});i=j;break}}});
   J.n+=part.length;S.job=J;save()}
@@ -287,7 +313,7 @@ function stats(a,title){
 
 const openBtn=(g,n)=>{const t=S.trades.find(t=>t.coin===g.coin&&!t.end);return t?`<button class="go have" data-a="tab" data-i="demo">${t.side===g.side?'از این سیگنال پوزیشن باز داری':'روی این ارز پوزیشن مخالف باز داری'}، دیدن</button>`:`<button class="go" data-a="open" data-i="${n}">باز کردن پوزیشن</button>`};
 const sugLev=g=>Math.max(1,Math.min(S.lev,g.score<60?2:10,Math.floor(1/(3*g.risk/g.price+.005))));
-const hold=g=>{if(g.name==='ساختار ۴ساعته')return'چند ساعت تا یک روز';const a=(g.rr||2)*2.25;return a<4?'حدود ۱ ساعت':a<7?'حدود ۱ تا ۲ ساعت':'حدود ۲ تا ۴ ساعت'};
+const hold=g=>{if(g.name.startsWith('S5'))return'چند ساعت';if(g.name==='ساختار ۴ساعته')return'چند ساعت تا یک روز';const a=(g.rr||2)*2.25;return a<4?'حدود ۱ ساعت':a<7?'حدود ۱ تا ۲ ساعت':'حدود ۲ تا ۴ ساعت'};
 const prog=()=>{const n=S.job?S.job.n:0,p=Math.round(n/COINS.length*100),a=Math.max(0,p-5);return`<div class="c"><div class="r"><b>در حال بررسی بازار</b><b class="u">${p}٪</b></div><div class="pg"><i style="--a:${a}%;--b:${p}%"></i></div><p class="m">${n} از ${COINS.length} ارز. برنامه را باز نگه دار.</p><div class="now">${COINS.slice(n,n+5).map(icon).join('')}</div></div>`};
 function give(name,text,type){const f=new File([text],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click()}
 function csv(name,rows){if(!rows.length)return alert('هنوز داده‌ای برای خروجی نیست');const k=[...new Set(rows.flatMap(Object.keys))];give(name,'\ufeff'+[k.join(','),...rows.map(r=>k.map(x=>'"'+String(['start','end'].includes(x)&&r[x]?new Date(r[x]).toISOString():r[x]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),'text/csv')}
@@ -332,7 +358,7 @@ function draw(){
   stats(c,'نتیجه دمو')+[...rc,...c.slice().reverse()].map(t=>`<div class="c r"><span><bdi>${t.coin}</bdi> ${t.side>0?'لانگ':'شورت'}، ${t.why}${t.real?'، واقعی':''}<br><small class="m">${new Date(t.start).toLocaleString('fa-IR')}</small></span><span>${money(t.pnl)} <button data-a="del" data-i="${t.start}">حذف</button></span></div>`).join('')+
   `<p><button class="go" data-a="xdemo">خروجی دموها (CSV)</button></p><p class="r"><button data-a="delclosed">پاک کردن بسته‌شده‌ها</button><button data-a="reset">پاک کردن همه دموها</button></p><p><button data-a="export">پشتیبان‌گیری</button> <label class="file">بازیابی<input type="file" id="imp" hidden></label></p>`}
  if(tab==='bt')h=`<button class="go" data-a="bt">${busy?'صبر کنید…':'استراتژی را روی گذشته امتحان کن'}</button>${wait}<p>${q('bt')}</p>`+(S.bt&&S.bt.some(t=>t.v)?'<p class="m">حدود ۱۰ روز گذشته، هر معامله با ریسک ۱$. استراتژی‌ای را انتخاب کن که هم سودده باشد و هم معامله کافی داشته باشد.</p>'+MODES.map(([k,n])=>stats(S.bt.filter(t=>t.v===k),n)).join(''):'')+'<button class="go" data-a="xbt">خروجی بک‌تست (CSV)</button>';
- if(tab==='help')h=`<div class="c"><b>هر روز این‌طور تست کن</b><ol><li>«بازار را بررسی کن» را بزن.</li><li>روی سیگنال، «باز کردن پوزیشن» را بزن و مبلغ، اهرم و نسبت را انتخاب کن.</li><li>در بخش پوزیشن‌ها سود و زیان را ببین.</li><li>هفته‌ای چند بار پشتیبان بگیر.</li></ol>${Object.keys(INFO).map(q).join(' ')}<p class="m">این ابزار توصیه مالی نیست.</p><p class="m">فیوچرز یاب پتروس، نسخه ۶٫۰</p></div>`;
+ if(tab==='help')h=`<div class="c"><b>هر روز این‌طور تست کن</b><ol><li>«بازار را بررسی کن» را بزن.</li><li>روی سیگنال، «باز کردن پوزیشن» را بزن و مبلغ، اهرم و نسبت را انتخاب کن.</li><li>در بخش پوزیشن‌ها سود و زیان را ببین.</li><li>هفته‌ای چند بار پشتیبان بگیر.</li></ol>${Object.keys(INFO).map(q).join(' ')}<p class="m">این ابزار توصیه مالی نیست.</p><p class="m">فیوچرز یاب پتروس، نسخه ۶٫۱</p></div>`;
  v.className=tab!==lastTab?'in':'';lastTab=tab;v.innerHTML=h;if(tab==='demo'&&o_need())refresh()}
 const o_need=()=>S.trades.some(t=>!t.end&&!(t.start in live))&&!asked&&(asked=true);let asked=false;
 
