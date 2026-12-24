@@ -43,6 +43,28 @@ button:active,.file:active{transform:scale(.95);filter:brightness(1.3)}
 .in .c{animation:up .45s both}@keyframes up{from{opacity:0;transform:translateY(14px)}}
 .bar i{animation:grow .9s}@keyframes grow{from{width:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{font-size:16px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+header,main{max-width:640px;margin-inline:auto}
+button,select,input,.file{font-size:16px;min-height:44px;touch-action:manipulation}.q{min-height:36px;font-size:13px}
+.r>label{display:flex;gap:6px;align-items:center}
+.c{border:1px solid transparent;border-radius:24px 8px 24px 8px;background:linear-gradient(160deg,#112347ee,#0a1530ee) padding-box,linear-gradient(135deg,#3b82f6aa,#1f325955 40%,#2ee68a66) border-box;transition:transform .25s,box-shadow .25s}
+.hero{border-radius:28px 10px 28px 10px}
+@media(hover:hover){.c:hover{transform:translateY(-3px);box-shadow:0 12px 32px #1f7bff44}}
+.c:active{box-shadow:0 0 0 2px #1f9bff66}
+nav button{min-height:58px;border-radius:0}nav{background:#071228ee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:3}
+#sheet{max-width:640px;margin-inline:auto;animation:pop .25s}
+#sheet.pop{top:calc(env(safe-area-inset-top) + 10px);bottom:auto;left:8px;right:8px;max-height:88vh;border-radius:24px;border:1px solid #3b82f6}
+@keyframes pop{from{opacity:0;transform:translateY(24px) scale(.97)}}
+#sheet svg{width:100%;height:auto;direction:ltr;background:#050d22;border-radius:14px;margin:8px 0}
+.pg{height:14px;border-radius:14px;background:var(--line);overflow:hidden;margin:10px 0 4px}
+.pg i{display:block;height:100%;width:var(--b);border-radius:14px;background:linear-gradient(90deg,#1456d9,#2ee68a,#1f9bff);background-size:200%;animation:fill .8s ease-out,flow 1.5s linear infinite}
+@keyframes fill{from{width:var(--a)}}
+.now{display:flex;gap:6px;justify-content:center;direction:ltr}.now .ic{width:34px;height:34px;font-size:11px;animation:beat .8s ease-in-out infinite alternate}@keyframes beat{to{transform:translateY(-5px)}}
+#bg{opacity:.3}#bg svg.b2{bottom:42%;height:45%;opacity:.35;filter:blur(2px);animation-duration:110s}
+#bg:before{content:"";position:absolute;inset:-50%;background:radial-gradient(circle at 35% 35%,#1f7bff55,transparent 22%),radial-gradient(circle at 65% 68%,#2ee68a33,transparent 20%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(12%,-9%)}}
+#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(#1f325944 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#1f325944 1px,transparent 1px) 0 0/44px 44px}
+@media(prefers-reduced-motion:reduce){*,#bg:before{animation:none!important}}
 </style></head><body>
 <div id="bg"></div><header><h1>فیوچرز یاب پتروس</h1><div>طراحی و اجرا: مهندس حقیقتی</div></header><main id="v"></main><nav id="n"></nav><div id="sheet" hidden></div>
 <script>
@@ -132,7 +154,7 @@ async function run(type,resume){
  if(busy)return;busy=true;let lock;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
  let J=resume&&S.job.mode?S.job:{mode:S.mode,type,n:0,all:[],fail:0};
  const b=await candles('BTC'),btc={};
- if(b){const c=b.c.filter(k=>k.t+M15<=Date.now()),p=prep(c);c.forEach((k,i)=>btc[k.t]=p.h1[i])}
+ if(b){const c=b.c.filter(k=>k.t+M15<=Date.now()),p=prep(c);S.btc=[p.h1.at(-1),p.h4.at(-1)];c.forEach((k,i)=>btc[k.t]=p.h1[i])}
  while(J.n<COINS.length){
   await visible();msg=`در حال بررسی ${J.n} از ${COINS.length}`;draw();
   const part=COINS.slice(J.n,J.n+5),data=await Promise.all(part.map(async s=>await candles(s)||(await visible(),await candles(s))));
@@ -142,13 +164,13 @@ async function run(type,resume){
     if(Date.now()-c.at(-1).t>3*M15)return J.fail++;
     const price=r.c.at(-1).c,M=MODES.find(m=>m[0]===J.mode);
     for(let i=c.length-1;i>c.length-5;i--){const g=sigAt(i);
-     if(g&&g.score>=45&&(M[0]==='all'||g.trend)&&Math.abs(price-c[i].c)<g.risk/2){J.all.push({...g,rr:M[2],coin:s,src:r.n,price,age:(c.length-1-i)*15});break}}
+     if(g&&g.score>=45&&(M[0]==='all'||g.trend)&&Math.abs(price-c[i].c)<g.risk/2){J.all.push({...g,t:c[i].t,rr:M[2],coin:s,src:r.n,price,age:(c.length-1-i)*15});break}}
    }else for(const[mode,,rr]of MODES)for(let i=250;i<c.length-2;i++){
     const g=sigAt(i);if(!g||g.score<60||(mode!=='all'&&!g.trend))continue;
     const d=g.side,e=c[i+1].o*(1+d*SLIP),sl=e-d*g.risk,tp=e+d*rr*g.risk;
     for(let j=i+1;j<c.length;j++){const k=c[j],lose=d>0?k.l<=sl:k.h>=sl,win=d>0?k.h>=tp:k.l<=tp;if(!lose&&!win)continue;
      const y=(lose?sl:tp)*(1-d*SLIP),ret=d*(y-e)/e-2*FEE-FUND*Math.floor((j-i)/32);
-     J.all.push({v:mode,coin:s,name:g.name,end:k.t,pnl:ret/(g.risk/e+2*(FEE+SLIP))});i=j;break}}});
+     J.all.push({v:mode,side:d,score:g.score,start:c[i].t,coin:s,name:g.name,end:k.t,pnl:ret/(g.risk/e+2*(FEE+SLIP))});i=j;break}}});
   J.n+=part.length;S.job=J;save()}
  if(type==='scan'){S.sig=J.all.sort((a,b)=>b.score-a.score);S.sigAt=Date.now();S.sigMode=J.mode}else S.bt=J.all.sort((a,b)=>a.end-b.end);
  delete S.job;save();busy=false;msg=J.fail?`${J.fail} ارز داده نداشت`:'';if(lock)lock.release();draw()}
@@ -157,12 +179,12 @@ async function openPos(g){
  if(S.trades.some(t=>t.coin===g.coin&&!t.end))return alert('برای این ارز پوزیشن باز دارید');
  const r=await candles(g.coin,g.src);if(!r)return alert('قیمت دریافت نشد؛ اینترنت را بررسی کنید');
  const c=r.c,risk=g.risk||1.5*prep(c).atr.at(-1),price=c.at(-1).c;
- ord={g,src:r.n,price};const sl=risk/price*100;
- const def=Math.max(1,Math.min(freeM(),equity()*.01/(risk/price+2*(FEE+SLIP))/S.lev)).toFixed(1);
- const s=$('#sheet');s.innerHTML=`<div class="id">${icon(g.coin)}<b><bdi>${g.coin}</bdi> ${g.side>0?'لانگ':'شورت'}</b></div>
+ ord={g,src:r.n,price,lev:g.risk?sugLev({...g,price}):S.lev};const sl=risk/price*100;
+ const def=Math.max(1,Math.min(freeM(),equity()*.01/(risk/price+2*(FEE+SLIP))/ord.lev)).toFixed(1);
+ const s=$('#sheet');s.className='';s.innerHTML=`<div class="id">${icon(g.coin)}<b><bdi>${g.coin}</bdi> ${g.side>0?'لانگ':'شورت'}</b></div>
  <label>نوع<select id="oreal"><option value="">دمو</option><option value="1">واقعی (فقط پیگیری)</option></select></label>
  <label>چقدر پول می‌گذاری؟ ($)<input id="om" type="number" inputmode="decimal" value="${def}"></label>
- <label>اهرم<select id="ol">${[1,2,3,4,5,10,15,20].map(x=>`<option value="${x}" ${x==S.lev?'selected':''}>${x}x</option>`).join('')}</select></label>
+ <label>اهرم<select id="ol">${[1,2,3,4,5,10,15,20].map(x=>`<option value="${x}" ${x==(ord.lev)?'selected':''}>${x}x</option>`).join('')}</select></label>
  <label>فاصله حد ضرر (٪)<input id="os" type="number" inputmode="decimal" value="${sl.toFixed(2)}"></label>
  <label>نسبت ضرر به سود<select id="orr">${[1,1.5,2,3].map(x=>`<option value="${x}" ${x==(ord.g.rr||2)?'selected':''}>1 : ${x}</option>`).join('')}</select></label>
  <label>قیمت ورود<input id="oe" type="number" inputmode="decimal" placeholder="${fmt(price)}"></label>
@@ -207,21 +229,39 @@ function stats(a,title){
  <details><summary>جزئیات</summary><p>ضریب سود: ${gl?(gw/gl).toFixed(2):'—'}، بیشترین افت: ${dd.toFixed(2)}$</p>${Object.entries(by).map(([n,x])=>`<div class="r"><span>${n} (${x[0]})</span>${money(x[1])}</div>`).join('')}<p>${q('win')} ${q('pf')} ${q('dd')}</p></details></div>`}
 
 const openBtn=(g,n)=>{const t=S.trades.find(t=>t.coin===g.coin&&!t.end);return t?`<button class="go have" data-a="tab" data-i="demo">${t.side===g.side?'از این سیگنال پوزیشن باز داری':'روی این ارز پوزیشن مخالف باز داری'}، دیدن</button>`:`<button class="go" data-a="open" data-i="${n}">باز کردن پوزیشن</button>`};
+const sugLev=g=>Math.max(1,Math.min(S.lev,g.score<60?2:10,Math.floor(1/(3*g.risk/g.price+.005))));
+const hold=g=>{const a=(g.rr||2)*2.25;return a<4?'حدود ۱ ساعت':a<7?'حدود ۱ تا ۲ ساعت':'حدود ۲ تا ۴ ساعت'};
+const prog=()=>{const n=S.job?S.job.n:0,p=Math.round(n/COINS.length*100),a=Math.max(0,p-5);return`<div class="c"><div class="r"><b>در حال بررسی بازار</b><b class="u">${p}٪</b></div><div class="pg"><i style="--a:${a}%;--b:${p}%"></i></div><p class="m">${n} از ${COINS.length} ارز. برنامه را باز نگه دار.</p><div class="now">${COINS.slice(n,n+5).map(icon).join('')}</div></div>`};
+function give(name,text,type){const f=new File([text],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click()}
+function csv(name,rows){if(!rows.length)return alert('هنوز داده‌ای برای خروجی نیست');const k=[...new Set(rows.flatMap(Object.keys))];give(name,'\ufeff'+[k.join(','),...rows.map(r=>k.map(x=>'"'+String(['start','end'].includes(x)&&r[x]?new Date(r[x]).toISOString():r[x]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),'text/csv')}
+async function why(g){const s=$('#sheet');s.className='pop';s.innerHTML='<p>در حال رسم نمودار…</p>';s.hidden=false;
+ const r=await candles(g.coin,g.src);if(s.hidden||!s.className)return;if(!r){s.innerHTML='<p>داده دریافت نشد؛ اینترنت را بررسی کن.</p><button class="go" data-x="1">بستن</button>';return}
+ const c=r.c,p=prep(c),N=70,f=c.length-N,part=c.slice(f),sl=g.price-g.side*g.risk,tp=g.price+g.side*(g.rr||2)*g.risk;
+ const hi=Math.max(tp,sl,...part.map(k=>k.h)),lo=Math.min(tp,sl,...part.map(k=>k.l)),Y=x=>(10+(hi-x)/(hi-lo||1)*200).toFixed(1),X=i=>(i-f)*4.3+4,mv=Math.max(...part.map(k=>k.v))||1;
+ let o=part.map((k,j)=>{const x=X(f+j),col=k.c>=k.o?'#2ee68a':'#ff5668';return`<path d="M${x} ${Y(k.h)}V${Y(k.l)}" stroke="${col}"/><rect x="${x-1.5}" y="${Y(Math.max(k.o,k.c))}" width="3" height="${Math.max(1,Y(Math.min(k.o,k.c))-Y(Math.max(k.o,k.c)))}" fill="${col}"/><rect x="${x-1.5}" y="${250-k.v/mv*30}" width="3" height="${k.v/mv*30}" fill="${col}" opacity=".5"/>`}).join('');
+ for(const[a,col]of[[p.e20,'#f5b942'],[p.e50,'#a98bff']])o+=`<polyline fill="none" stroke="${col}" stroke-width="1.3" points="${part.map((k,j)=>X(f+j)+','+Math.max(5,Math.min(215,Y(a[f+j])))).join(' ')}"/>`;
+ let i=c.findIndex(k=>k.t===g.t);if(i<0)i=c.length-2;
+ const pv=pivots(p,i,g.side>0?'l':'h',g.side>0?(x,y)=>x<y:(x,y)=>x>y);
+ if(pv.length>1){const[b,d]=pv,m=(b.x-d.x)/(b.j-d.j),a=Math.max(d.j,f),e=c.length-1;o+=`<path d="M${X(a)} ${Y(b.x+m*(a-b.j))}L${X(e)} ${Y(b.x+m*(e-b.j))}" stroke="#fff" stroke-dasharray="6 3"/>`}
+ if(i>=f)o+=`<circle cx="${X(i)}" cy="${Y(c[i].c)}" r="7" fill="none" stroke="#fff" stroke-width="1.5"/>`;
+ for(const[x,n,col]of[[tp,'TP','#2ee68a'],[g.price,'ENTRY','#1f9bff'],[sl,'SL','#ff5668']])o+=`<path d="M0 ${Y(x)}H305" stroke="${col}" stroke-dasharray="4 3"/><text x="308" y="${+Y(x)+3}" fill="${col}" font-size="9">${n} ${fmt(x)}</text>`;
+ s.innerHTML=`<b>تصویر تحلیل من: <bdi>${g.coin}</bdi> ${g.side>0?'لانگ':'شورت'}</b><svg viewBox="0 0 370 252">${o}</svg><p class="m">نارنجی EMA20، بنفش EMA50، خط‌چین سفید خط روند، دایره کندل سیگنال، ستون‌های پایین حجم.</p>
+ <p>به این دلایل به ${g.side>0?'خرید (لانگ)':'فروش (شورت)'} رسیدم؛ الگوی اصلی «${g.name}» است:</p><ol class="u">${g.pro.map(x=>`<li>${x}</li>`).join('')}</ol>${g.con.length?`<p>چیزهایی که مخالف‌اند:</p><ul class="d">${g.con.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<p class="m">اگر قیمت به ${fmt(sl)} برسد تحلیل باطل است.</p><button class="go" data-x="1">بستن</button>`}
 const card=(g,n)=>`<div class="c"><div class="r"><div class="id">${icon(g.coin)}<b class="big"><bdi>${g.coin}/USDT</bdi></b><span class="tag ${g.side>0?'':'s'}">${g.side>0?'لانگ':'شورت'}</span></div><b class="${g.score>=60?'u':'m'}"><bdi>${g.score}/100</bdi></b></div>
 <div class="bar"><i style="width:${Math.min(g.score,100)}%"></i></div>
 <div class="g"><div><small>ورود</small><bdi>${fmt(g.price)}</bdi></div><div class="d"><small>حد ضرر</small><bdi>${fmt(g.price-g.side*g.risk)}</bdi></div><div class="u"><small>حد سود</small><bdi>${fmt(g.price+g.side*(g.rr||2)*g.risk)}</bdi></div></div>
 <p class="m">${g.name}، تایم‌فریم ۱۵ دقیقه، ${g.src}${g.score<60?'، سیگنال ضعیف':''}</p>
-<details><summary>جزئیات تحلیل</summary><div class="u">موافق: ${g.pro.join('، ')||'—'}</div><div class="d">مخالف: ${g.con.join('، ')||'—'}</div></details><p>${openBtn(g,n)}</p></div>`;
+<p>ورود روی تایم‌فریم <b>۱۵ دقیقه</b>، نگهداری ${hold(g)}، اهرم پیشنهادی <b class="u"><bdi>${sugLev(g)}x</bdi></b></p><button data-a="why" data-i="${n}" style="width:100%">نمودار و دلایل تحلیل</button><p>${openBtn(g,n)}</p></div>`;
 const pos=t=>{const x=live[t.start],p=x?pnlAt(t,x):null,hit=x&&(t.side*(x-t.sl)<=0?'به حد ضرر رسیده':t.side*(x-t.tp)>=0?'به حد سود رسیده':'');
  return`<div class="c"><div class="r"><div class="id">${icon(t.coin)}<div><b><bdi>${t.coin}</bdi></b> <span class="tag ${t.side>0?'':'s'}">${t.side>0?'لانگ':'شورت'} ${t.lev}x</span><div class="m">${t.real?'واقعی':'دمو'}، ${t.margin.toFixed(2)}$</div></div></div>
  <div class="big">${p===null?'…':money(p)}<div class="m">${p===null?'در حال دریافت قیمت':`<bdi>${(p/t.margin*100).toFixed(1)}%</bdi>`}</div></div></div>
  <div class="g"><div><small>ورود</small><bdi>${fmt(t.e)}</bdi></div><div><small>قیمت الان</small><bdi>${x?fmt(x):'…'}</bdi></div><div><small>لیکوئید</small><bdi>${fmt(t.liq)}</bdi></div></div>
- <div class="r"><span class="d">SL <bdi>${fmt(t.sl)}</bdi></span><span class="u">TP <bdi>${fmt(t.tp)}</bdi></span><button data-a="close" data-i="${t.start}">بستن</button></div>${hit?`<p class="d">${hit}</p>`:''}</div>`};
+ <div class="r"><span class="d">SL <bdi>${fmt(t.sl)}</bdi></span><span class="u">TP <bdi>${fmt(t.tp)}</bdi></span><button data-a="close" data-i="${t.start}">بستن</button><button data-a="del" data-i="${t.start}">حذف</button></div>${hit?`<p class="d">${hit}</p>`:''}</div>`};
 function draw(){
  $('#n').innerHTML=[['sig','سیگنال‌ها','↗'],['demo','پوزیشن‌ها','◔'],['bt','بک‌تست','✓'],['help','راهنما','؟']].map(([k,n,ic])=>`<button class="${tab===k?'on':''}" data-a="tab" data-i="${k}"><span>${ic}</span>${n}</button>`).join('');
- let h='';const wait=busy?`<p class="m">${msg}. اگر از برنامه بیرون بروی متوقف می‌شود و با برگشتن ادامه می‌دهد.</p>`:msg?`<p class="m">${msg}</p>`:'';
+ let h='';const wait=busy?prog():msg?`<p class="m">${msg}</p>`:'';
  if(tab==='sig'){const s=S.sig||[],old=S.sigAt&&Date.now()-S.sigAt>2*M15;
-  h=`<div class="hero"><div class="r"><span>نبض بازار<br><b>${s.length.toLocaleString('fa-IR')}</b> سیگنال</span><span><span class="u">${s.filter(g=>g.side>0).length.toLocaleString('fa-IR')} لانگ</span><br><span class="d">${s.filter(g=>g.side<0).length.toLocaleString('fa-IR')} شورت</span></span></div></div><button class="go" data-a="scan">${busy?'صبر کنید…':'بازار را بررسی کن'}</button><p class="r"><label>استراتژی <select id="mode">${MODES.map(([k,n])=>`<option value="${k}" ${k===S.mode?'selected':''}>${n}</option>`).join('')}</select></label><label>اهرم <select id="lev">${[2,3,4,5].map(x=>`<option ${x==S.lev?'selected':''}>${x}</option>`).join('')}</select></label>${q('lev')}</p>${wait}<p>${q('long')} ${q('levels')} ${q('score')}</p>`+
+  h=`<div class="hero"><div class="r"><span>نبض بازار<br><b>${s.length.toLocaleString('fa-IR')}</b> سیگنال</span><span><span class="u">${s.filter(g=>g.side>0).length.toLocaleString('fa-IR')} لانگ</span><br><span class="d">${s.filter(g=>g.side<0).length.toLocaleString('fa-IR')} شورت</span></span></div>${S.btc?`<div class="m">بیت‌کوین: روند ۱ ساعته ${S.btc[0]>0?'صعودی':'نزولی'}، ۴ ساعته ${S.btc[1]>0?'صعودی':'نزولی'}</div>`:''}</div><button class="go" data-a="scan">${busy?'صبر کنید…':'بازار را بررسی کن'}</button><p class="r"><label>استراتژی <select id="mode">${MODES.map(([k,n])=>`<option value="${k}" ${k===S.mode?'selected':''}>${n}</option>`).join('')}</select></label><label>سقف اهرم <select id="lev">${[2,3,4,5].map(x=>`<option ${x==S.lev?'selected':''}>${x}</option>`).join('')}</select></label>${q('lev')}</p>${wait}<p>${q('long')} ${q('levels')} ${q('score')}</p>`+
   (S.sigAt?`<p class="m">آخرین بررسی ${new Date(S.sigAt).toLocaleString('fa-IR')}${old?'. قدیمی شده؛ دوباره بررسی کن.':''}</p>`:'')+
   (S.sigAt&&!s.length?'<div class="c">الان فرصتی پیدا نشد. ۱۵ دقیقه دیگر دوباره بررسی کن یا از پایین دستی تمرین کن.</div>':'')+
   `<p class="chips">${[[0,'همه'],[1,'لانگ'],[-1,'شورت']].map(([k,n])=>`<button class="${filt===k?'on':''}" data-a="filt" data-i="${k}">${n}</button>`).join('')}</p>`+
@@ -230,29 +270,34 @@ function draw(){
   h=`<div class="hero"><div class="r"><span>موجودی دمو<br><b><bdi>${equity().toFixed(2)}$</bdi></b></span><span>سود و زیان باز<br><span class="big">${money(sum)}</span></span></div><div class="m">پول آزاد ${freeM().toFixed(2)}$، ${o.length} پوزیشن باز</div></div><button class="go" data-a="check">به‌روزرسانی قیمت‌ها</button>`+
   (o.length?o.map(pos).join(''):'<p class="m">پوزیشن باز نداری. از بخش سیگنال‌ها یکی باز کن.</p>')+
   `<div class="c"><b>پوزیشن دستی</b><p class="r"><select id="mc">${COINS.map(c=>`<option ${c===man.coin?'selected':''}>${c}</option>`).join('')}</select><select id="ms"><option value="1">لانگ</option><option value="-1" ${man.side<0?'selected':''}>شورت</option></select><button data-a="man">ادامه</button></p></div>`+
-  stats(c,'نتیجه دمو')+[...rc,...c.slice().reverse()].map(t=>`<div class="c r"><span><bdi>${t.coin}</bdi> ${t.side>0?'لانگ':'شورت'}، ${t.why}${t.real?'، واقعی':''}<br><small class="m">${new Date(t.start).toLocaleString('fa-IR')}</small></span>${money(t.pnl)}</div>`).join('')+
-  `<p><button data-a="export">پشتیبان‌گیری</button> <label class="file">بازیابی<input type="file" id="imp" hidden></label> <button data-a="reset">شروع از نو</button></p>`}
- if(tab==='bt')h=`<button class="go" data-a="bt">${busy?'صبر کنید…':'استراتژی را روی گذشته امتحان کن'}</button>${wait}<p>${q('bt')}</p>`+(S.bt&&S.bt.some(t=>t.v)?'<p class="m">حدود ۱۰ روز گذشته، هر معامله با ریسک ۱$. استراتژی‌ای را انتخاب کن که هم سودده باشد و هم معامله کافی داشته باشد.</p>'+MODES.map(([k,n])=>stats(S.bt.filter(t=>t.v===k),n)).join(''):'');
- if(tab==='help')h=`<div class="c"><b>هر روز این‌طور تست کن</b><ol><li>«بازار را بررسی کن» را بزن.</li><li>روی سیگنال، «باز کردن پوزیشن» را بزن و مبلغ، اهرم و نسبت را انتخاب کن.</li><li>در بخش پوزیشن‌ها سود و زیان را ببین.</li><li>هفته‌ای چند بار پشتیبان بگیر.</li></ol>${Object.keys(INFO).map(q).join(' ')}<p class="m">این ابزار توصیه مالی نیست.</p><p class="m">فیوچرز یاب پتروس، نسخه ۴٫۰</p></div>`;
+  stats(c,'نتیجه دمو')+[...rc,...c.slice().reverse()].map(t=>`<div class="c r"><span><bdi>${t.coin}</bdi> ${t.side>0?'لانگ':'شورت'}، ${t.why}${t.real?'، واقعی':''}<br><small class="m">${new Date(t.start).toLocaleString('fa-IR')}</small></span><span>${money(t.pnl)} <button data-a="del" data-i="${t.start}">حذف</button></span></div>`).join('')+
+  `<p><button class="go" data-a="xdemo">خروجی دموها (CSV)</button></p><p class="r"><button data-a="delclosed">پاک کردن بسته‌شده‌ها</button><button data-a="reset">پاک کردن همه دموها</button></p><p><button data-a="export">پشتیبان‌گیری</button> <label class="file">بازیابی<input type="file" id="imp" hidden></label></p>`}
+ if(tab==='bt')h=`<button class="go" data-a="bt">${busy?'صبر کنید…':'استراتژی را روی گذشته امتحان کن'}</button>${wait}<p>${q('bt')}</p>`+(S.bt&&S.bt.some(t=>t.v)?'<p class="m">حدود ۱۰ روز گذشته، هر معامله با ریسک ۱$. استراتژی‌ای را انتخاب کن که هم سودده باشد و هم معامله کافی داشته باشد.</p>'+MODES.map(([k,n])=>stats(S.bt.filter(t=>t.v===k),n)).join(''):'')+'<button class="go" data-a="xbt">خروجی بک‌تست (CSV)</button>';
+ if(tab==='help')h=`<div class="c"><b>هر روز این‌طور تست کن</b><ol><li>«بازار را بررسی کن» را بزن.</li><li>روی سیگنال، «باز کردن پوزیشن» را بزن و مبلغ، اهرم و نسبت را انتخاب کن.</li><li>در بخش پوزیشن‌ها سود و زیان را ببین.</li><li>هفته‌ای چند بار پشتیبان بگیر.</li></ol>${Object.keys(INFO).map(q).join(' ')}<p class="m">این ابزار توصیه مالی نیست.</p><p class="m">فیوچرز یاب پتروس، نسخه ۵٫۰</p></div>`;
  v.className=tab!==lastTab?'in':'';lastTab=tab;v.innerHTML=h;if(tab==='demo'&&o_need())refresh()}
 const o_need=()=>S.trades.some(t=>!t.end&&!(t.start in live))&&!asked&&(asked=true);let asked=false;
 
-document.onclick=e=>{if(e.target.id==='sheet'||e.target.dataset.x){$('#sheet').hidden=true;return}
+document.onclick=e=>{const sh=$('#sheet');if(!sh.hidden&&!e.target.closest('#sheet')){sh.hidden=true;return}
+ if(e.target.id==='sheet'||e.target.dataset.x){$('#sheet').hidden=true;return}
  const b=e.target.closest('[data-a]');if(!b)return;const{a,i}=b.dataset;
  if(a==='tab')asked=false;
- if(a==='info'){const s=$('#sheet');s.innerHTML=`<b>${INFO[i][0]}</b><p>${INFO[i][1]}</p><button class="go" data-x="1">فهمیدم</button>`;s.hidden=false}
+ if(a==='info'){const s=$('#sheet');s.className='';s.innerHTML=`<b>${INFO[i][0]}</b><p>${INFO[i][1]}</p><button class="go" data-x="1">فهمیدم</button>`;s.hidden=false}
  else if(a==='tab'){tab=i;msg=busy?msg:'';draw()}else if(a==='scan'||a==='bt'){if(S.job)delete S.job;run(a)}
+ else if(a==='why')why(S.sig[+i]);else if(a==='xdemo')csv('petros-demo.csv',S.trades);else if(a==='xbt')csv('petros-backtest.csv',S.bt||[]);
+ else if(a==='del'){if(confirm('این معامله حذف شود؟')){S.trades=S.trades.filter(t=>t.start!==+i);save();draw()}}
+ else if(a==='delclosed'){if(confirm('همه معاملات بسته‌شده حذف شوند؟')){S.trades=S.trades.filter(t=>!t.end);save();draw()}}
  else if(a==='more'){shown+=20;draw()}else if(a==='open')openPos(S.sig[+i]);else if(a==='man')openPos({coin:man.coin,side:man.side});
  else if(a==='check')refresh();else if(a==='confirm')confirmOrder();else if(a==='filt'){filt=+i;draw()}else if(a==='close'){if(confirm('بسته شود؟'))check(+i)}
  else if(a==='reset'){if(confirm('همه معاملات دمو پاک شود؟')){S.trades=[];save();draw()}}
  else if(a==='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='rasad-backup.json';l.click()}};
+
 document.oninput=e=>{if(['om','ol','os','orr','oe','oreal'].includes(e.target.id))preview()};
 document.onchange=async e=>{const{id,value}=e.target;if(id==='lev'){S.lev=+value;save();draw()}if(id==='mode'){S.mode=value;save()}if(id==='mc')man.coin=value;if(id==='ms')man.side=+value;
  if(id==='imp')try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.trades))throw 0;S=j;save();draw()}catch(x){alert('فایل معتبر نیست')}};
 (()=>{let y=200,a=[],o='';for(let x=0;x<60;x++){const n=Math.max(60,Math.min(340,y+Math.sin(x*1.7)*38+Math.sin(x*.52)*30));a.push([y,n]);y=n}a[59][1]=200;
 for(let r=0;r<2;r++)a.forEach(([p,n],i)=>{const x=r*1200+i*20+10,c=n<p?'#2ee68a':'#ff5668';o+=`<path d="M${x} ${Math.min(p,n)-14}V${Math.max(p,n)+14}" stroke="${c}"/><rect x="${x-5}" y="${Math.min(p,n)}" width="10" height="${Math.abs(n-p)+3}" fill="${c}"/>`});
 const l=[0,1].map(r=>a.map(([,n],i)=>`${r*1200+i*20+10},${n-30}`).join(' ')).join(' ');
-$('#bg').innerHTML=`<svg viewBox="0 0 2400 400" preserveAspectRatio="none">${o}<polyline class="l" points="${l}"/></svg>`})();
+$('#bg').innerHTML=['b2','b1'].map(n=>`<svg class="${n}" viewBox="0 0 2400 400" preserveAspectRatio="none">${o}<polyline class="l" points="${l}"/></svg>`).join('')})();
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const r=b.getBoundingClientRect(),i=document.createElement('i');i.className='rip';i.style.left=e.clientX-r.left+'px';i.style.top=e.clientY-r.top+'px';b.append(i);setTimeout(()=>i.remove(),500)});
 draw();if(S.job)run(S.job.type,true);
 </script></body></html>
