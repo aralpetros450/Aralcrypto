@@ -1,2 +1,0 @@
-# Aralcrypto
-Market scaner خودم
