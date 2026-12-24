@@ -5,21 +5,24 @@
 <title>رصد بازار</title>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#eef2f4;--card:#fff;--ink:#14232d;--mut:#5c6f7a;--up:#087f6a;--dn:#c23b4e;--acc:#1d5c8f;--line:#d5dee3}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1b24;--card:#172833;--ink:#e6eef2;--mut:#93a8b5;--up:#3fcfae;--dn:#ff7286;--acc:#6db4ea;--line:#29404f}}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 Vazirmatn,Tahoma,sans-serif;padding:env(safe-area-inset-top) 12px calc(80px + env(safe-area-inset-bottom))}
-h1{font-size:22px;margin:12px 0}
-button,select,.file{font:600 14px Vazirmatn,Tahoma;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--card);color:var(--ink)}
-.go{background:var(--acc);color:var(--bg);border:0}
-.c{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;border-right:4px solid var(--line)}
-.L{border-color:var(--up)}.S{border-color:var(--dn)}.u{color:var(--up)}.d{color:var(--dn)}.m{color:var(--mut);font-size:13px}
-.r{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+:root{color-scheme:light dark;--bg:#edf1f7;--card:#fff;--ink:#15213a;--mut:#62708a;--up:#07845f;--dn:#cc3450;--acc:#3346c9;--line:#dde3ee}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1526;--card:#19233a;--ink:#e9edf7;--mut:#98a5c0;--up:#3fd3a2;--dn:#ff718b;--acc:#8e9cff;--line:#2b3855}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.9 Vazirmatn,Tahoma,sans-serif;padding:env(safe-area-inset-top) 14px calc(90px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(135deg,#1c2673,#3b52d9);color:#fff;border-radius:20px;padding:14px 18px;margin:12px 0}header h1{margin:0;font-size:21px}header div{font-size:12px;opacity:.85}
+button,select,.file{font:600 15px Vazirmatn,Tahoma;border:1px solid var(--line);border-radius:12px;padding:9px 14px;background:var(--card);color:var(--ink)}
+.go{width:100%;background:var(--acc);color:var(--bg);border:0;padding:14px;font-size:17px}
+.c{background:var(--card);border-radius:18px;padding:14px;margin:12px 0}
+.L{border-top:5px solid var(--up)}.S{border-top:5px solid var(--dn)}.u{color:var(--up)}.d{color:var(--dn)}.m{color:var(--mut);font-size:13px}
+.r{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:10px 0}.g>div{background:var(--bg);border-radius:12px;padding:8px 4px;font-weight:600}.g small{display:block;color:var(--mut);font-weight:400}
+.q{font-size:12px;padding:2px 10px;border-radius:20px}.big{font-size:19px;font-weight:800}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 0 0 100vmax #0008;padding:18px 18px calc(22px + env(safe-area-inset-bottom))}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;border-radius:0;padding:14px 0}nav .on{color:var(--acc);box-shadow:inset 0 3px var(--acc)}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px;border-bottom:1px solid var(--line);text-align:right}
 bdi{direction:ltr;unicode-bidi:isolate}
 </style></head><body>
-<h1>رصد بازار فیوچرز</h1><main id="v"></main><nav id="n"></nav>
+<header><h1>رصد بازار فیوچرز</h1><div>طراحی و اجرا: مهندس حقیقتی، نسخه ۲٫۰</div></header><main id="v"></main><nav id="n"></nav><div id="sheet" hidden></div>
 <script>
 const COINS='BTC ETH BNB SOL XRP DOGE ADA TRX AVAX LINK TON SHIB DOT BCH SUI LTC NEAR UNI APT PEPE ICP ETC XLM HBAR FIL ATOM ARB OP INJ VET RENDER AAVE ALGO SEI TIA IMX GRT STX TAO HYPE ONDO ENA WLD JUP LDO POL KAS XMR ZEC CRO'.split(' ');
 const FEE=.0006,SLIP=.0003,FUND=.0001,M15=9e5;
@@ -85,88 +88,106 @@ function signal(p,i,btc){
 const fmt=x=>+x.toPrecision(5),money=x=>`<bdi class="${x<0?'d':'u'}">${x>=0?'+':''}${x.toFixed(2)}$</bdi>`;
 const equity=()=>S.bal+S.trades.reduce((s,t)=>s+(t.pnl||0),0);
 
-async function scan(){
- if(busy)return;busy=true;sig=[];let fail=0,btc=0;
- for(let n=0;n<COINS.length;n++){const s=COINS[n];msg=`در حال بررسی ${s} (${n+1} از ${COINS.length})`;draw();
-  const r=await candles(s);if(!r){fail++;continue}
-  const c=r.c.filter(k=>k.t+M15<=Date.now()),p=prep(c),i=c.length-1;if(s==='BTC')btc=p.h1[i];
-  if(Date.now()-c[i].t>3*M15){fail++;continue}
-  const g=signal(p,i,s==='BTC'?0:btc);
-  if(g&&g.score>=60)sig.push({...g,coin:s,src:r.n,price:r.c.at(-1).c})}
- sig.sort((a,b)=>b.score-a.score);busy=false;
- msg=`${sig.length} سیگنال، ${fail} ارز بدون داده. ساعت ${new Date().toLocaleTimeString('fa-IR')}`;draw()}
+const INFO={
+long:['لانگ و شورت','لانگ: فکر می‌کنی قیمت بالا می‌رود. شورت: فکر می‌کنی پایین می‌آید. در صرافی همان دکمه Buy/Long یا Sell/Short است.'],
+levels:['ورود، حد ضرر و حد سود','ورود قیمتی است که وارد می‌شوی. حد ضرر (SL) را همان لحظه در صرافی ثبت کن تا ضرر محدود بماند. حد سود (TP) دو برابر فاصله ضرر است.'],
+lev:['اهرم و مارجین','مارجین پول خودت در معامله است و حجم برابر مارجین ضربدر اهرم است. اهرم بالاتر لیکوئید شدن را نزدیک‌تر می‌کند. مارجین را Isolated بگذار.'],
+score:['امتیاز','تعداد تأییدهای استراتژی از ۱۰۰ است، نه احتمال برد. زیر ۶۰ ضعیف است و فقط برای تمرین.'],
+win:['وین‌ریت','درصد معاملات برنده. چون سود دو برابر ضرر است، با کارمزد حدود ۳۸٪ یا بیشتر لازم است تا سربه‌سر شوی.'],
+pf:['ضریب سود','جمع سودها تقسیم بر جمع ضررها. کمتر از ۱ یعنی ضررده.'],
+dd:['بیشترین افت','بزرگ‌ترین ریزش حساب از بالاترین نقطه‌اش.'],
+bt:['بک‌تست','اجرای قانون‌ها روی قیمت‌های گذشته. نتیجه خوبش تضمین آینده نیست، ولی نتیجه بدش هشدار جدی است.']};
+const q=k=>`<button class="q" data-a="info" data-i="${k}">${INFO[k][0]}؟</button>`;
+let man={coin:'BTC',side:1};
+const visible=()=>new Promise(ok=>{const t=()=>document.hidden?setTimeout(t,500):ok();t()});
+async function run(type,resume){
+ if(busy)return;busy=true;let lock;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+ let J=resume?S.job:{type,n:0,all:[],fail:0};
+ const b=await candles('BTC'),btc={};
+ if(b){const c=b.c.filter(k=>k.t+M15<=Date.now()),p=prep(c);c.forEach((k,i)=>btc[k.t]=p.h1[i])}
+ while(J.n<COINS.length){
+  await visible();msg=`در حال بررسی ${J.n} از ${COINS.length}`;draw();
+  const part=COINS.slice(J.n,J.n+5),data=await Promise.all(part.map(async s=>await candles(s)||(await visible(),await candles(s))));
+  data.forEach((r,x)=>{const s=part[x];if(!r)return J.fail++;
+   const c=r.c.filter(k=>k.t+M15<=Date.now()),p=prep(c),sigAt=i=>signal(p,i,s==='BTC'?0:btc[c[i].t]);
+   if(type==='scan'){
+    if(Date.now()-c.at(-1).t>3*M15)return J.fail++;
+    const price=r.c.at(-1).c;
+    for(let i=c.length-1;i>c.length-5;i--){const g=sigAt(i);
+     if(g&&g.score>=45&&Math.abs(price-c[i].c)<g.risk/2){J.all.push({...g,coin:s,src:r.n,price,age:(c.length-1-i)*15});break}}
+   }else for(let i=250;i<c.length-2;i++){
+    const g=sigAt(i);if(!g||g.score<60)continue;
+    const d=g.side,e=c[i+1].o*(1+d*SLIP),sl=e-d*g.risk,tp=e+d*2*g.risk;
+    for(let j=i+1;j<c.length;j++){const k=c[j],lose=d>0?k.l<=sl:k.h>=sl,win=d>0?k.h>=tp:k.l<=tp;if(!lose&&!win)continue;
+     const y=(lose?sl:tp)*(1-d*SLIP),ret=d*(y-e)/e-2*FEE-FUND*Math.floor((j-i)/32);
+     J.all.push({coin:s,name:g.name,end:k.t,pnl:ret/(g.risk/e+2*(FEE+SLIP))});i=j;break}}});
+  J.n+=part.length;S.job=J;save()}
+ if(type==='scan'){S.sig=J.all.sort((a,b)=>b.score-a.score);S.sigAt=Date.now()}else S.bt=J.all.sort((a,b)=>a.end-b.end);
+ delete S.job;save();busy=false;msg=J.fail?`${J.fail} ارز داده نداشت`:'';if(lock)lock.release();draw()}
 
-async function open_(n){
- const g=sig[n],r=await candles(g.coin,g.src);if(!r)return alert('قیمت دریافت نشد');
+async function openPos(g){
  if(S.trades.some(t=>t.coin===g.coin&&!t.end))return alert('برای این ارز پوزیشن باز دارید');
- const e=r.c.at(-1).c*(1+g.side*SLIP),stop=g.risk/e;
- if(Math.abs(e-g.price)>g.risk/2)return alert('قیمت از سیگنال دور شده؛ دوباره تحلیل کنید');
- const free=equity()-S.trades.filter(t=>!t.end).reduce((s,t)=>s+t.margin,0);
- const size=Math.min(equity()*.01/(stop+2*(FEE+SLIP)),free*S.lev);
+ const r=await candles(g.coin,g.src);if(!r)return alert('قیمت دریافت نشد؛ اینترنت را بررسی کنید');
+ const c=r.c,p=prep(c),risk=g.risk||1.5*p.atr.at(-1),e=c.at(-1).c*(1+g.side*SLIP);
+ if(g.price&&Math.abs(e-g.price)>risk/2)return alert('قیمت از سیگنال دور شده؛ دوباره تحلیل کنید');
+ const free=equity()-S.trades.filter(t=>!t.end).reduce((s,t)=>s+t.margin,0),size=Math.min(equity()*.01/(risk/e+2*(FEE+SLIP)),free*S.lev);
  if(size<1)return alert('مارجین آزاد کافی نیست');
- S.trades.unshift({coin:g.coin,src:r.n,side:g.side,name:g.name,score:g.score,e,sl:e-g.side*g.risk,tp:e+g.side*2*g.risk,liq:e*(1-g.side*(1/S.lev-.005)),size,margin:size/S.lev,start:Date.now()});
+ S.trades.unshift({coin:g.coin,src:r.n,side:g.side,name:g.name||'دستی',score:g.score||0,lev:S.lev,e,sl:e-g.side*risk,tp:e+g.side*2*risk,liq:e*(1-g.side*(1/S.lev-.005)),size,margin:size/S.lev,start:Date.now()});
  save();tab='demo';draw()}
-function close_(t,x,time,why){
- t.x=x*(1-t.side*SLIP);t.end=time;t.why=why;
- t.pnl=t.size*(t.side*(t.x-t.e)/t.e-FEE*2-FUND*Math.floor((time-t.start)/288e5));save()}
+function close_(t,x,time,why){t.x=x*(1-t.side*SLIP);t.end=time;t.why=why;t.pnl=t.size*(t.side*(t.x-t.e)/t.e-FEE*2-FUND*Math.floor((time-t.start)/288e5));save()}
 async function check(manual){
  for(const t of S.trades.filter(t=>!t.end)){
   if(manual&&manual!==t.start)continue;
   const r=await candles(t.coin,t.src);if(!r){alert('داده '+t.coin+' دریافت نشد');continue}
-  if(r.c[0].t>t.start){alert(t.coin+': بیش از حد گذشته؛ خودکار قابل بررسی نیست');if(!manual)continue}
+  if(r.c[0].t>t.start){alert(t.coin+': زمان زیادی گذشته؛ خودکار قابل بررسی نیست');if(!manual)continue}
   for(const k of r.c.filter(k=>k.t>t.start)){
-   const hitS=t.side>0?k.l<=t.sl:k.h>=t.sl,hitT=t.side>0?k.h>=t.tp:k.l<=t.tp;
-   if(hitS){close_(t,t.sl,k.t,'حد ضرر');break}
-   if(hitT){close_(t,t.tp,k.t,'حد سود');break}}
+   if(t.side>0?k.l<=t.sl:k.h>=t.sl){close_(t,t.sl,k.t,'حد ضرر');break}
+   if(t.side>0?k.h>=t.tp:k.l<=t.tp){close_(t,t.tp,k.t,'حد سود');break}}
   if(manual&&!t.end)close_(t,r.c.at(-1).c,Date.now(),'دستی')}
  draw()}
 
-async function backtest(){
- if(busy)return;busy=true;const all=[];let btc={},got=0;
- for(let n=0;n<COINS.length;n++){const s=COINS[n];msg=`بک‌تست ${s} (${n+1} از ${COINS.length})`;draw();await new Promise(r=>setTimeout(r));
-  const r=await candles(s);if(!r)continue;got++;
-  const c=r.c.filter(k=>k.t+M15<=Date.now()),p=prep(c);if(s==='BTC')c.forEach((k,i)=>btc[k.t]=p.h1[i]);
-  for(let i=250;i<c.length-2;i++){
-   const g=signal(p,i,s==='BTC'?0:btc[c[i].t]);if(!g||g.score<60)continue;
-   const d=g.side,e=c[i+1].o*(1+d*SLIP),sl=e-d*g.risk,tp=e+d*2*g.risk;
-   for(let j=i+1;j<c.length;j++){
-    const k=c[j],lose=d>0?k.l<=sl:k.h>=sl,win=d>0?k.h>=tp:k.l<=tp;if(!lose&&!win)continue;
-    const x=(lose?sl:tp)*(1-d*SLIP),ret=d*(x-e)/e-2*FEE-FUND*Math.floor((j-i)/32);
-    all.push({coin:s,name:g.name,t:c[i].t,end:k.t,pnl:ret/(g.risk/e+2*(FEE+SLIP)),test:i>c.length*.7});i=j;break}}}
- bt=all.sort((a,b)=>a.end-b.end);busy=false;msg=`${got} ارز بررسی شد`;draw()}
-
 function stats(a,title){
- if(!a.length)return`<div class="c"><b>${title}</b><p class="m">هنوز معامله‌ای ثبت نشده.</p></div>`;
+ if(!a.length)return`<div class="c"><b>${title}</b><p class="m">هنوز نتیجه‌ای نیست.</p></div>`;
  let eq=0,peak=0,dd=0,w=0,gw=0,gl=0;
  for(const t of a){eq+=t.pnl;peak=Math.max(peak,eq);dd=Math.max(dd,peak-eq);if(t.pnl>0){w++;gw+=t.pnl}else gl-=t.pnl}
- const group=key=>Object.entries(a.reduce((m,t)=>{(m[t[key]]=m[t[key]]||[]).push(t.pnl);return m},{})).map(([n,x])=>[n,x.length,x.filter(y=>y>0).length/x.length,x.reduce((s,y)=>s+y)]).sort((x,y)=>y[3]-x[3]).map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${(r[2]*100).toFixed(0)}٪</td><td>${money(r[3])}</td></tr>`).join('');
- const head='<tr><th></th><th>تعداد</th><th>برد</th><th>سود</th></tr>';
- return`<div class="c"><b>${title}</b><div class="r"><span>معاملات: ${a.length}</span><span>وین‌ریت: ${(w/a.length*100).toFixed(1)}٪</span><span>سود خالص: ${money(eq)}</span></div>
- <div class="r m"><span>بیشترین افت: ${dd.toFixed(2)}$</span><span>ضریب سود: ${gl?(gw/gl).toFixed(2):'—'}</span></div>
- <table>${head}${group('name')}</table><details><summary>به تفکیک ارز</summary><table>${head}${group('coin')}</table></details></div>`}
+ const by={};a.forEach(t=>{const x=by[t.name]=by[t.name]||[0,0];x[0]++;x[1]+=t.pnl});
+ return`<div class="c"><b>${title}</b><div class="big ${eq>0?'u':'d'}">${eq>0?'سودده بوده':'ضررده بوده'}: ${money(eq)}</div>
+ <div class="g"><div><small>معامله</small>${a.length}</div><div><small>برنده</small>${w}</div><div><small>وین‌ریت</small>${(w/a.length*100).toFixed(0)}٪</div></div>
+ <details><summary>جزئیات</summary><p>ضریب سود: ${gl?(gw/gl).toFixed(2):'—'}، بیشترین افت: ${dd.toFixed(2)}$</p>${Object.entries(by).map(([n,x])=>`<div class="r"><span>${n} (${x[0]})</span>${money(x[1])}</div>`).join('')}<p>${q('win')} ${q('pf')} ${q('dd')}</p></details></div>`}
+
+const card=(g,n,best)=>`<div class="c ${g.side>0?'L':'S'}">${best?'<div class="m">بهترین فرصت همین حالا</div>':''}<div class="big"><bdi>${g.coin}</bdi>: <span class="${g.side>0?'u':'d'}">${g.side>0?'لانگ بگیر':'شورت بگیر'}</span> با اهرم ${S.lev}</div>
+<div class="m">${g.score>=60?'سیگنال':'سیگنال ضعیف، فقط برای تمرین'}، امتیاز ${g.score}، ${g.name}${g.age?`، ${g.age} دقیقه پیش`:''}، ${g.src}</div>
+<div class="g"><div><small>ورود</small><bdi>${fmt(g.price)}</bdi></div><div class="d"><small>حد ضرر</small><bdi>${fmt(g.price-g.side*g.risk)}</bdi></div><div class="u"><small>حد سود</small><bdi>${fmt(g.price+g.side*2*g.risk)}</bdi></div></div>
+<details><summary>چرا؟</summary><div class="u">موافق: ${g.pro.join('، ')||'—'}</div><div class="d">مخالف: ${g.con.join('، ')||'—'}</div></details><button class="go" data-a="open" data-i="${n}">ثبت در دمو</button></div>`;
 
 function draw(){
  $('#n').innerHTML=[['sig','سیگنال'],['demo','دمو'],['bt','بک‌تست'],['help','راهنما']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-a="tab" data-i="${k}">${n}</button>`).join('');
- let h='';
- if(tab==='sig')h=`<button class="go" data-a="scan">${busy?'صبر کنید…':'شروع تحلیل'}</button> <label>اهرم <select id="lev">${[2,3,5].map(x=>`<option ${x==S.lev?'selected':''}>${x}</option>`).join('')}</select></label><p class="m">${msg||'دکمه را بزنید تا بازار بررسی شود.'}</p>`+sig.map((g,n)=>`<div class="c ${g.side>0?'L':'S'}"><div class="r"><b><bdi>${g.coin}</bdi> <span class="${g.side>0?'u':'d'}">${g.side>0?'خرید (لانگ)':'فروش (شورت)'}</span></b><span>امتیاز ${g.score}</span></div>
- <div class="m">${g.name}، داده از ${g.src}</div>
- <div class="r"><span>ورود <bdi>${fmt(g.price)}</bdi></span><span class="d">ضرر <bdi>${fmt(g.price-g.side*g.risk)}</bdi></span><span class="u">سود <bdi>${fmt(g.price+g.side*2*g.risk)}</bdi></span></div>
- <details><summary>موافق و مخالف</summary><div class="u">${g.pro.join('، ')||'—'}</div><div class="d">${g.con.join('، ')||'—'}</div></details>
- <button data-a="open" data-i="${n}">ثبت در دمو</button></div>`).join('');
+ let h='';const wait=busy?`<p class="m">${msg}. اگر از برنامه بیرون بروی متوقف می‌شود و با برگشتن ادامه می‌دهد.</p>`:msg?`<p class="m">${msg}</p>`:'';
+ if(tab==='sig'){const s=S.sig||[],old=S.sigAt&&Date.now()-S.sigAt>2*M15;
+  h=`<button class="go" data-a="scan">${busy?'صبر کنید…':'بازار را بررسی کن'}</button><p class="r"><label>اهرم <select id="lev">${[2,3,4,5].map(x=>`<option ${x==S.lev?'selected':''}>${x}</option>`).join('')}</select></label>${q('lev')}</p>${wait}<p>${q('long')} ${q('levels')} ${q('score')}</p>`+
+  (S.sigAt?`<p class="m">آخرین بررسی ${new Date(S.sigAt).toLocaleString('fa-IR')}${old?'. قدیمی شده؛ دوباره بررسی کن.':''}</p>`:'')+
+  (S.sigAt&&!s.length?'<div class="c">الان فرصتی پیدا نشد. ۱۵ دقیقه دیگر دوباره بررسی کن یا از پایین دستی تمرین کن.</div>':'')+
+  s.slice(0,8).map((g,n)=>card(g,n,!n)).join('')+
+  `<div class="c"><b>پوزیشن دستی (تمرین)</b><p class="r"><select id="mc">${COINS.map(c=>`<option ${c===man.coin?'selected':''}>${c}</option>`).join('')}</select><select id="ms"><option value="1">لانگ</option><option value="-1" ${man.side<0?'selected':''}>شورت</option></select><button data-a="man">ثبت</button></p></div>`}
  if(tab==='demo'){const o=S.trades.filter(t=>!t.end),c=S.trades.filter(t=>t.end).reverse();
-  h=`<div class="c"><div class="r"><b>موجودی: <bdi>${equity().toFixed(2)}$</bdi></b><span>${c.length} از ۱۰۰ معامله</span></div></div><button class="go" data-a="check">بررسی پوزیشن‌ها</button>`+
-  o.map(t=>`<div class="c ${t.side>0?'L':'S'}"><b><bdi>${t.coin}</bdi> ${t.side>0?'لانگ':'شورت'}</b><div class="r m"><span>ورود <bdi>${fmt(t.e)}</bdi></span><span>ضرر <bdi>${fmt(t.sl)}</bdi></span><span>سود <bdi>${fmt(t.tp)}</bdi></span></div><div class="m">مارجین ${t.margin.toFixed(2)}$، حجم ${t.size.toFixed(2)}$، لیکوئید تقریبی <bdi>${fmt(t.liq)}</bdi></div><button data-a="close" data-i="${t.start}">بستن</button></div>`).join('')+
-  stats(c,'گزارش دمو')+c.slice().reverse().map(t=>`<div class="r m"><span>${t.coin} ${t.side>0?'لانگ':'شورت'}، ${t.why}</span>${money(t.pnl)}</div>`).join('')+
+  h=`<div class="c"><div class="r"><span class="big">موجودی <bdi>${equity().toFixed(2)}$</bdi></span><span>${c.length} از ۱۰۰</span></div></div><button class="go" data-a="check">وضعیت پوزیشن‌ها را بررسی کن</button>`+
+  (o.length?'':'<p class="m">پوزیشن باز نداری. از بخش سیگنال ثبت کن.</p>')+
+  o.map(t=>`<div class="c ${t.side>0?'L':'S'}"><b><bdi>${t.coin}</bdi> ${t.side>0?'لانگ':'شورت'} ${t.lev||''}x</b><div class="g"><div><small>ورود</small><bdi>${fmt(t.e)}</bdi></div><div class="d"><small>حد ضرر</small><bdi>${fmt(t.sl)}</bdi></div><div class="u"><small>حد سود</small><bdi>${fmt(t.tp)}</bdi></div></div><div class="r m"><span>مارجین ${t.margin.toFixed(2)}$</span><button data-a="close" data-i="${t.start}">بستن</button></div></div>`).join('')+
+  stats(c,'نتیجه دمو')+c.slice().reverse().map(t=>`<div class="c r"><span><bdi>${t.coin}</bdi> ${t.side>0?'لانگ':'شورت'}، ${t.why}<br><small class="m">${new Date(t.start).toLocaleString('fa-IR')}</small></span>${money(t.pnl)}</div>`).join('')+
   `<p><button data-a="export">پشتیبان‌گیری</button> <label class="file">بازیابی<input type="file" id="imp" hidden></label> <button data-a="reset">شروع از نو</button></p>`}
- if(tab==='bt')h=`<button class="go" data-a="bt">${busy?'صبر کنید…':'اجرای بک‌تست'}</button><p class="m">${msg} حدود ۱۰ روز کندل ۱۵ دقیقه‌ای. ریسک هر معامله ۱$ ثابت است. محدودیت سرمایه و پوزیشن هم‌زمان اعمال نمی‌شود.</p>`+(bt?stats(bt,'کل دوره')+stats(bt.filter(t=>t.test),'بخش پایانی (۳۰٪ آخر)'):'');
- if(tab==='help')h=`<div class="c"><p><b>لانگ</b> یعنی سود از بالا رفتن قیمت و <b>شورت</b> یعنی سود از پایین آمدن.</p><p><b>حد ضرر</b> جایی است که معامله با ضرر بسته می‌شود. حد سود اینجا دو برابر فاصله ضرر است.</p><p><b>امتیاز</b> تعداد و وزن تأییدهاست، احتمال برد نیست.</p><p>ریسک هر معامله دمو حدود ۱٪ موجودی است. کارمزد، لغزش و فاندینگ تخمینی‌اند. اگر در یک کندل هر دو حد خورده باشند، ضرر حساب می‌شود.</p><p>این ابزار توصیه مالی نیست.</p></div>`;
+ if(tab==='bt')h=`<button class="go" data-a="bt">${busy?'صبر کنید…':'استراتژی را روی گذشته امتحان کن'}</button>${wait}<p>${q('bt')}</p>`+(S.bt?stats(S.bt,'حدود ۱۰ روز گذشته، هر معامله با ریسک ۱$'):'');
+ if(tab==='help')h=`<div class="c"><b>هر روز این‌طور تست کن</b><ol><li>«بازار را بررسی کن» را بزن.</li><li>روی سیگنال، «ثبت در دمو» را بزن.</li><li>چند ساعت بعد، در دمو وضعیت را بررسی کن.</li><li>هفته‌ای چند بار پشتیبان بگیر.</li></ol>${Object.keys(INFO).map(q).join(' ')}<p class="m">این ابزار توصیه مالی نیست.</p></div>`;
  v.innerHTML=h}
 
-document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,i}=b.dataset;
- if(a==='tab'){tab=i;draw()}else if(a==='scan')scan();else if(a==='bt')backtest();else if(a==='open')open_(+i);else if(a==='check')check();else if(a==='close'){if(confirm('بسته شود؟'))check(+i)}
+document.onclick=e=>{if(e.target.id==='sheet'||e.target.dataset.x){$('#sheet').hidden=true;return}
+ const b=e.target.closest('[data-a]');if(!b)return;const{a,i}=b.dataset;
+ if(a==='info'){const s=$('#sheet');s.innerHTML=`<b>${INFO[i][0]}</b><p>${INFO[i][1]}</p><button class="go" data-x="1">فهمیدم</button>`;s.hidden=false}
+ else if(a==='tab'){tab=i;msg=busy?msg:'';draw()}else if(a==='scan'||a==='bt'){if(S.job)delete S.job;run(a)}
+ else if(a==='open')openPos(S.sig[+i]);else if(a==='man')openPos({coin:man.coin,side:man.side});
+ else if(a==='check')check();else if(a==='close'){if(confirm('بسته شود؟'))check(+i)}
  else if(a==='reset'){if(confirm('همه معاملات دمو پاک شود؟')){S.trades=[];save();draw()}}
  else if(a==='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='rasad-backup.json';l.click()}};
-document.onchange=async e=>{if(e.target.id==='lev'){S.lev=+e.target.value;save()}
- if(e.target.id==='imp')try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.trades))throw 0;S=j;save();draw()}catch(x){alert('فایل معتبر نیست')}};
-draw();
+document.onchange=async e=>{const{id,value}=e.target;if(id==='lev'){S.lev=+value;save();draw()}if(id==='mc')man.coin=value;if(id==='ms')man.side=+value;
+ if(id==='imp')try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.trades))throw 0;S=j;save();draw()}catch(x){alert('فایل معتبر نیست')}};
+draw();if(S.job)run(S.job.type,true);
 </script></body></html>
